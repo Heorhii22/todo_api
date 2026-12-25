@@ -24,3 +24,17 @@ class TodoStorage:
         self._next_id += 1
 
         return todo
+
+
+    def change_todo(self, todo_id: int, updated_user_id: int, updated_title: str, updated_completed: bool) -> Todo:
+        todo = self.get_todo(todo_id)
+        todo.user_id = updated_user_id
+        todo.title = updated_title
+        todo.completed = updated_completed
+
+        return todo
+
+
+    def delete_todo(self, todo_id: int) -> None:
+        self.get_todo(todo_id)
+        del self._todos[todo_id]
