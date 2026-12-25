@@ -32,10 +32,33 @@ def create_app() -> Flask:
         
 
     @app.post("/todos")
-    def create_todo() -> tuple[dict[str, Any], int] | tuple[dict[str, Any], int, dict[str, str]]:
+    def create_todo() -> tuple[dict[str, Any], int, dict[str, str]]:
         data = request.get_json()
         validate_todo_data(data)
         todo = storage.add_todo(data["userId"], data["title"], data.get("completed", False))
         return todo.to_dict(), 201, {"Location": f"/todos/{todo.id}"}
 
+    
+    @app.patch("/todos/<int:todo_id>")
+    def update_todo(todo_id: int) -> dict[str, Any]:
+        changes = request.get_json()
+        if not isinstance(changes, dict):
+            raise InvalidDataError("Data must be a JSON object")
+
+        data = storage.get_todo(todo_id).to_dict()
+        data.update(changes)
+        validate_todo_data(data)
+        updated_todo = storage.change_todo(todo_id, data["userId"], data["title"], data["completed"])
+
+        return updated_todo.to_dict()
+    
+    
+    @app.delete("/todos/<int:todo_id>")
+    def delete_todo(todo_id: int) -> tuple[str, int]:
+        storage.delete_todo(todo_id)
+        return "", 204
+    
     return app
+
+
+
