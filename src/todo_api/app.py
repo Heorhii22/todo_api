@@ -1,4 +1,5 @@
 from flask import Flask, request
+from werkzeug.exceptions import HTTPException
 from typing import Any
 
 from todo_api.errors import InvalidDataError, NotFoundError
@@ -21,10 +22,40 @@ def create_app() -> Flask:
         return {"error": str(error)}, 400
 
 
+    @app.errorhandler(HTTPException)
+    def handle_http_error(error: HTTPException) -> tuple[dict[str, Any], int]:
+        return {"error": error.description}, error.code or 500
+
+
     @app.get("/todos")
     def list_todos() -> list[dict[str, Any]]:
-        return [todo.to_dict() for todo in storage.get_all_todos()]
+        todos = storage.get_all_todos()
+        
+        # Фильтруем по userId наш список обьектов тудушек
+        user_id = request.args.get("userId")
+        if user_id is not None:
+            try:
+                user_id_num = int(user_id)  
+            except ValueError as error:
+                raise InvalidDataError("Parameter 'userId' must be number") from error
 
+            todos = [todo for todo in todos if todo.user_id == user_id_num]
+
+        completed = request.args.get("completed")
+        if completed is not None:
+            if completed == "true":
+                is_completed = True
+
+            elif completed == "false":
+                is_completed = False
+
+            else:
+                raise InvalidDataError("Parameter 'completed' must be 'true' or 'false'")
+
+            todos = [todo for todo in todos if todo.completed == is_completed]
+        
+        return [todo.to_dict() for todo in todos]
+                
 
     @app.get("/todos/<int:todo_id>")
     def get_todo(todo_id: int) -> dict[str, Any]:
